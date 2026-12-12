@@ -1,0 +1,6 @@
+apiVersion: v2
+name: cloud-ops-agent
+description: 《云平台/AI Agent 运维》贯穿实例 Agent 服务的 Helm 4 图表
+type: application
+version: 0.1.0
+appVersion: 0.1.0
