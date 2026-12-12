@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: cloud-ops-agent
+  labels:
+    app: cloud-ops-agent
+spec:
+  type: ClusterIP
+  selector:
+    app: cloud-ops-agent
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8080
