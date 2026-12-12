@@ -1,0 +1,23 @@
+replicaCount: 2
+image:
+  repository: asia-east2-docker.pkg.dev/PROJECT_ID/cloud-ops/agent
+  tag: latest
+  pullPolicy: IfNotPresent
+serviceAccountName: cloud-ops-agent
+model:
+  baseUrl: http://cloud-ops-gateway:4000/v1
+  name: gemini-3.5-flash
+  apiKeySecret: litellm-master-key
+  apiKeySecretKey: master-key
+resources:
+  requests:
+    cpu: 250m
+    memory: 256Mi
+  limits:
+    cpu: "1"
+    memory: 512Mi
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 10
+  targetCPUUtilizationPercentage: 70
