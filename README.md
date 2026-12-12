@@ -1,0 +1,69 @@
+# cloud-agent-ops
+
+《云平台/AI Agent 运维》配套代码仓。贯穿全书的实例是一组相互配合的
+组件：一个自研 Agent 服务与一个 LiteLLM 模型调用网关，两者先后部署到
+虚拟机、Cloud Run、GKE 与 Agent Runtime 四种形态，后续的健康检查、
+评估、成本核算与故障演练都作用在这组实例上。
+
+本仓只放代码与配置，不放书稿。任何密钥、凭据与账单数据不入仓，推送
+前须做敏感信息扫描（见文末）。
+
+## 目录与章节对应
+
+| 目录 | 内容 | 对应章节 |
+|------|------|----------|
+| `agent/` | Agent 服务：模型调用层、工具注册表、回合循环、HTTP 入口与 ADK 入口 | 第 6 至 9 章 |
+| `gateway/` | LiteLLM 网关配置与单机部署 | 第 10 章 |
+| `deploy/vm/` | 虚拟机形态：镜像、Compose、启停与健康检查脚本 | 第 6 章 |
+| `deploy/cloudrun/` | Cloud Run 服务定义与部署脚本 | 第 7 章 |
+| `deploy/gke/` | GKE 部署清单与 Helm 4 图表 | 第 8 章 |
+| `deploy/agent-runtime/` | Agent Runtime 部署与会话清理脚本 | 第 9 章 |
+| `infra/` | Terraform 模块：项目、预算、网络、虚拟机、集群 | 第 2、4、5、6、8 章 |
+| `ops/` | 运维脚本：健康检查、成本报表、资源释放核对 | 第 4、13、15、17 章 |
+| `evals/` | promptfoo 评估配置与离线评估集 | 第 14 章 |
+| `tests/` | 单元测试与冒烟测试 | 全书 |
+
+## 运行环境
+
+- Python 3.11 及以上（开发与 CI 使用 3.13）
+- Docker Engine 29 线（虚拟机形态与网关单机形态）
+- Terraform 1.17 线（`infra/`；模块语法与 OpenTofu 1.13 线兼容，本仓
+  只维护一份）
+- gcloud CLI、kubectl、Helm 4（云上部署时）
+
+## 本地运行
+
+```bash
+python -m venv .venv && .venv/bin/pip install -e ".[dev]"
+.venv/bin/pytest -q
+
+# 起网关（需要 GOOGLE_CLOUD_PROJECT 与 LITELLM_MASTER_KEY）
+cd gateway && docker compose up -d
+
+# 起 Agent 服务
+MODEL_BASE_URL=http://localhost:4000/v1 MODEL_API_KEY=$LITELLM_MASTER_KEY \
+  .venv/bin/python -m agent.app
+curl localhost:8080/healthz
+curl -X POST localhost:8080/tasks -H 'content-type: application/json' \
+  -d '{"prompt": "现在协调世界时几点？"}'
+```
+
+## 配置口径
+
+模型调用只经 `agent/model_client.py` 一处。切换供应商时改三个环境
+变量：`MODEL_BASE_URL`、`MODEL_API_KEY`、`MODEL_NAME`，代码不分叉。
+工具的出网目的地由 `TOOL_ALLOWED_HOSTS` 给出（逗号分隔的主机名），
+不在名单内的目标在工具层直接拒绝。
+
+网关镜像锁定 LiteLLM 主线版本，`gateway/config.yaml` 头部注有避用
+版本清单，升级前先核对。
+
+## 推送前检查
+
+```bash
+ruff check agent ops tests deploy
+pytest -q
+grep -RInE 'sk-[A-Za-z0-9]|api_key: [^o]|password: [^$]' agent gateway deploy infra ops evals || true
+```
+
+扫描命中须逐条确认是环境变量引用或测试值后才可推送。
