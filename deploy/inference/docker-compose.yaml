@@ -1,0 +1,35 @@
+# 自建推理的单机形态：vLLM 0.35.0 的 OpenAI 兼容服务端。
+# 版本口径：镜像锁定 v0.35.0（版本台账 2026-12-12 核查）；部署命令以
+# `vllm serve` 为准，旧入口点定于 v0.37.0 移除，升级时先改本文件再跑
+# smoke_check.py 验证。模型 ID 经 INFERENCE_MODEL 给出，入书与实测前
+# 以模型发布页复核在役状态，本文件不写死型号。
+# 密钥：端点默认只在内网监听；需要鉴权时经 INFERENCE_API_KEY 注入，
+# 本文件不出现密钥值。
+
+services:
+  inference:
+    image: vllm/vllm-openai:v0.35.0
+    entrypoint: ["vllm"]
+    command:
+      - serve
+      - ${INFERENCE_MODEL:?set INFERENCE_MODEL to the served model id}
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8000"
+      - --api-key
+      - ${INFERENCE_API_KEY:-}
+    ports:
+      - "8000:8000"
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: ["gpu"]
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
