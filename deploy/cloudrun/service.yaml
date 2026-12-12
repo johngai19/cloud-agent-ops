@@ -1,0 +1,43 @@
+# Cloud Run 服务定义（第 7 章）。网关在 Cloud Run 上单独成一个服务，
+# 部署脚本 deploy.sh 同时更新两个服务并回读修订号。
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: cloud-ops-agent
+  labels:
+    team: platform
+    env: prod
+    workload: agent
+spec:
+  template:
+    metadata:
+      annotations:
+        autoscaling.knative.dev/minScale: "0"
+        autoscaling.knative.dev/maxScale: "10"
+    spec:
+      containerConcurrency: 20
+      timeoutSeconds: 900
+      serviceAccountName: cloud-ops-agent@PROJECT_ID.iam.gserviceaccount.com
+      containers:
+        - name: agent
+          image: asia-east2-docker.pkg.dev/PROJECT_ID/cloud-ops/agent:latest
+          ports:
+            - containerPort: 8080
+          env:
+            - name: MODEL_BASE_URL
+              value: https://cloud-ops-gateway-PROJECT_NUMBER.asia-east2.run.app/v1
+            - name: MODEL_NAME
+              value: gemini-3.5-flash
+            - name: MODEL_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: litellm-master-key
+                  key: latest
+          resources:
+            limits:
+              cpu: "2"
+              memory: 1Gi
+          startupProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
