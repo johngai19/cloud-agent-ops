@@ -1,0 +1,17 @@
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+.env
+*.key
+*.pem
+credentials*.json
+service-account*.json
+runs/
+billing-export*.csv
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!example.tfvars
