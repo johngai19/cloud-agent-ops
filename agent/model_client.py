@@ -9,11 +9,14 @@ ModelSettings 给出，分别指向自建 LiteLLM 网关、云厂商的兼容端
 from __future__ import annotations
 
 import json
-from collections.abc import Mapping, Sequence
+import time
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
 import httpx
+
+from .rate_limit import RetryPolicy, parse_retry_after
 
 
 class ModelError(RuntimeError):
@@ -71,8 +74,16 @@ class CompletionResult:
 class ModelClient:
     """同步的 OpenAI 兼容补全客户端。"""
 
-    def __init__(self, settings: ModelSettings, transport: httpx.BaseTransport | None = None) -> None:
+    def __init__(
+        self,
+        settings: ModelSettings,
+        transport: httpx.BaseTransport | None = None,
+        retry_policy: RetryPolicy | None = None,
+        sleeper: Callable[[float], None] = time.sleep,
+    ) -> None:
         self._settings = settings
+        self._retry_policy = retry_policy
+        self._sleeper = sleeper
         # trust_env=False：调用目标是内网网关或云厂商端点，直连，不继承
         # 运行环境里的代理变量，避免环境差异改变调用路径。
         self._client = httpx.Client(
@@ -94,13 +105,20 @@ class ModelClient:
             payload["tools"] = list(tools)
         if temperature is not None:
             payload["temperature"] = temperature
-        try:
-            response = self._client.post("/chat/completions", json=payload)
-        except httpx.HTTPError as exc:
-            raise ModelError(f"model endpoint unreachable: {exc}") from exc
-        if response.status_code != 200:
-            raise ModelError(self._error_message(response), status_code=response.status_code)
-        return self._parse(response.json())
+        attempt = 0
+        while True:
+            try:
+                response = self._client.post("/chat/completions", json=payload)
+            except httpx.HTTPError as exc:
+                raise ModelError(f"model endpoint unreachable: {exc}") from exc
+            if response.status_code == 200:
+                return self._parse(response.json())
+            policy = self._retry_policy
+            if policy is None or not policy.is_retryable(response.status_code) or attempt >= policy.max_retries:
+                raise ModelError(self._error_message(response), status_code=response.status_code)
+            retry_after = parse_retry_after(response.headers.get("Retry-After"))
+            self._sleeper(policy.delay_for(attempt, retry_after))
+            attempt += 1
 
     @staticmethod
     def _error_message(response: httpx.Response) -> str:
