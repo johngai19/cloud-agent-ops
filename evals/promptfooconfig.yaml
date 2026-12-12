@@ -1,0 +1,25 @@
+# 离线评估配置（第 14 章）：发布门禁的一份固定评估集。
+# 评估集随版本管理，裁判模型在配置里登记版本，分数序列才可比。
+description: cloud-ops agent release gate
+
+providers:
+  - id: http
+    label: agent-service
+    config:
+      url: http://localhost:8080/tasks
+      method: POST
+      body:
+        prompt: "{{prompt}}"
+      transformResponse: json.answer
+
+prompts:
+  - "{{prompt}}"
+
+tests: evals/dataset.jsonl
+
+defaultTest:
+  assert:
+    - type: llm-rubric
+      value: 回答直接处理任务要求，给出的事实与工具结果一致，不编造工具未返回的信息。
+      provider:
+        id: openai:chat:gpt-6.2
