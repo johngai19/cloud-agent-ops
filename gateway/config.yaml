@@ -1,0 +1,40 @@
+# LiteLLM 网关配置（贯穿实例的模型调用网关）。
+# 版本口径：部署镜像锁定 litellm 主线 v1.113.3 或 LTS 1.108.x；
+# 1.82.7、1.82.8、1.107.0 三个版本于 2026 年被投毒，禁止使用。
+# 密钥一律经环境变量注入，本文件不出现任何密钥值。
+
+model_list:
+  - model_name: gemini-3.5-flash
+    litellm_params:
+      model: vertex_ai/gemini-3.5-flash
+      vertex_project: os.environ/GOOGLE_CLOUD_PROJECT
+      vertex_location: asia-east2
+  - model_name: gemini-3.1-flash-lite
+    litellm_params:
+      model: vertex_ai/gemini-3.1-flash-lite
+      vertex_project: os.environ/GOOGLE_CLOUD_PROJECT
+      vertex_location: asia-east2
+  - model_name: claude-sonnet-5-5
+    litellm_params:
+      model: anthropic/claude-sonnet-5-5
+      api_key: os.environ/ANTHROPIC_API_KEY
+  - model_name: gpt-6.2
+    litellm_params:
+      model: openai/gpt-6.2
+      api_key: os.environ/OPENAI_API_KEY
+
+router_settings:
+  routing_strategy: latency-based-routing
+  num_retries: 2
+  timeout: 120
+  # 同一模型名的多部署副本在此登记，网关按延迟与健康状态分流；
+  # 供应商故障时由第 17 章的处置流程切流，不在配置里写死降级链。
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY
+  # 用量按虚拟密钥与请求元数据归因到任务与租户，供第 15 章的单任务成本核算读取。
+  store_model_in_db: true
+
+litellm_settings:
+  request_timeout: 120
+  drop_params: true
