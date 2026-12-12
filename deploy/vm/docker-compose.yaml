@@ -1,0 +1,31 @@
+# 虚拟机形态：Agent 服务与网关同机部署（第 6 章）。
+# 在虚拟机上以 docker compose 运行，启停与健康检查脚本见同目录。
+services:
+  agent:
+    build:
+      context: ../..
+      dockerfile: deploy/vm/Dockerfile
+    ports:
+      - "8080:8080"
+    environment:
+      MODEL_BASE_URL: http://gateway:4000/v1
+      MODEL_API_KEY: ${LITELLM_MASTER_KEY:?set LITELLM_MASTER_KEY}
+      MODEL_NAME: ${MODEL_NAME:-gemini-3.5-flash}
+      TOOL_ALLOWED_HOSTS: ${TOOL_ALLOWED_HOSTS:-}
+      AGENT_MAX_STEPS: ${AGENT_MAX_STEPS:-8}
+    depends_on:
+      gateway:
+        condition: service_healthy
+    restart: unless-stopped
+  gateway:
+    extends:
+      file: ../../gateway/docker-compose.yaml
+      service: gateway
+    restart: unless-stopped
+  db:
+    extends:
+      file: ../../gateway/docker-compose.yaml
+      service: db
+
+volumes:
+  gateway-db:
