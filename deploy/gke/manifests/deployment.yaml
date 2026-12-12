@@ -1,0 +1,59 @@
+# GKE 形态部署清单（第 8 章）。与 chart/ 的 Helm 模板渲染同一组资源，
+# 两条路径只维护一份数值口径：副本、资源与探针以本文件为准对齐。
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cloud-ops-agent
+  labels:
+    app: cloud-ops-agent
+    team: platform
+    env: prod
+    workload: agent
+spec:
+  replicas: 2
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app: cloud-ops-agent
+  template:
+    metadata:
+      labels:
+        app: cloud-ops-agent
+    spec:
+      serviceAccountName: cloud-ops-agent
+      containers:
+        - name: agent
+          image: asia-east2-docker.pkg.dev/PROJECT_ID/cloud-ops/agent:latest
+          ports:
+            - containerPort: 8080
+          env:
+            - name: MODEL_BASE_URL
+              value: http://cloud-ops-gateway:4000/v1
+            - name: MODEL_NAME
+              value: gemini-3.5-flash
+            - name: MODEL_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: litellm-master-key
+                  key: master-key
+          resources:
+            requests:
+              cpu: 250m
+              memory: 256Mi
+            limits:
+              cpu: "1"
+              memory: 512Mi
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+            periodSeconds: 20
