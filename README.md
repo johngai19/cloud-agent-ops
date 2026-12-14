@@ -77,7 +77,11 @@ python -m ops.task_cost --ledger <账本.jsonl> --billing <账单导出.csv> \
 Agent 服务的成本护栏由环境变量启用：`PRICE_TABLE_PATH`（价目表，结构见
 `ops/prices.example.yaml`）、`TASK_MAX_COST`（单任务费用上限）、
 `TENANT_MAX_WINDOW_SPEND` 与 `TENANT_SPEND_WINDOW_SECONDS`（租户窗口支出
-熔断）、`TASK_LEDGER_PATH`（任务账本）。租户由请求头 `X-Tenant-Id` 给出。
+熔断）、`TASK_LEDGER_PATH`（任务账本文件路径；设为 `-` 时写标准输出，由
+Cloud Logging 按结构化日志收集）。租户由请求头 `X-Tenant-Id` 给出。
+
+账单输入由 `ops/sql/billing_for_task_cost.sql` 从 BigQuery 账单导出查询
+得到；线上抽样的漂移判定用 `python -m ops.online_eval <打分记录.jsonl>`。
 
 ## 推送前检查
 

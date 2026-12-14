@@ -156,3 +156,17 @@ def test_load_billing_csv_filters_workload_label():
 def test_load_category_rules():
     rules = load_category_rules(FIXTURES / "category_rules.yaml")
     assert any(r.category == "model" for r in rules)
+
+
+def test_load_billing_csv_accepts_underscore_columns_from_sql_export(tmp_path):
+    path = tmp_path / "export.csv"
+    path.write_text(
+        "service_description,sku_description,cost,currency,labels_workload\n"
+        "Cloud Run,CPU Allocation Time,0.5,USD,agent\n"
+        "Cloud Run,CPU Allocation Time,0.7,USD,gateway\n",
+        encoding="utf-8",
+    )
+    rows = load_billing_csv(path, workload="agent")
+    assert rows == [
+        {"service": "Cloud Run", "sku": "CPU Allocation Time", "cost": 0.5, "workload": "agent", "currency": "USD"}
+    ]

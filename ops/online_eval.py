@@ -13,11 +13,18 @@
 - 最近一个窗口跌幅超过 review_drop，结论为 review（人工复核）；
 - 最近 consecutive_windows 个窗口跌幅都超过 rollback_drop，结论为
   rollback（回滚到上一发布版本，处置流程见第 17 章）。
+
+命令行：python -m ops.online_eval graded.jsonl --baseline-pass-rate 0.90 ...
+输入每行一条打分记录（task_id、window、passed、judge、release），按时间
+顺序排列。退出码：0 正常，1 样本不足或裁判变更，2 复核，3 回滚。
 """
 
 from __future__ import annotations
 
+import argparse
 import hashlib
+import json
+import sys
 from collections import OrderedDict
 from collections.abc import Iterable
 from dataclasses import dataclass
@@ -124,3 +131,44 @@ def evaluate_drift(samples: Iterable[GradedSample], policy: DriftPolicy) -> Drif
             "review", f"window {latest.window} pass rate {latest.pass_rate:.3f}", release=release
         )
     return DriftDecision("none", f"window {latest.window} pass rate {latest.pass_rate:.3f}", release=release)
+
+
+_EXIT_CODES = {"none": 0, "insufficient": 1, "judge_changed": 1, "review": 2, "rollback": 3}
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="线上抽样评估的漂移判定")
+    parser.add_argument("graded", help="打分记录 JSON Lines，按时间顺序")
+    parser.add_argument("--baseline-pass-rate", type=float, required=True)
+    parser.add_argument("--review-drop", type=float, default=0.05)
+    parser.add_argument("--rollback-drop", type=float, default=0.10)
+    parser.add_argument("--min-samples", type=int, default=50)
+    parser.add_argument("--consecutive-windows", type=int, default=2)
+    args = parser.parse_args(argv)
+    policy = DriftPolicy(
+        baseline_pass_rate=args.baseline_pass_rate,
+        review_drop=args.review_drop,
+        rollback_drop=args.rollback_drop,
+        min_samples=args.min_samples,
+        consecutive_windows=args.consecutive_windows,
+    )
+    with open(args.graded, encoding="utf-8") as handle:
+        samples = [
+            GradedSample(
+                task_id=str(row["task_id"]),
+                window=str(row["window"]),
+                passed=bool(row["passed"]),
+                judge=str(row["judge"]),
+                release=str(row["release"]),
+            )
+            for row in (json.loads(line) for line in handle if line.strip())
+        ]
+    for stat in window_stats(samples):
+        print(f"window {stat.window}: {stat.passed}/{stat.samples} pass_rate={stat.pass_rate:.3f}")
+    decision = evaluate_drift(samples, policy)
+    print(f"{decision.action} {decision.detail} release={decision.release}")
+    return _EXIT_CODES[decision.action]
+
+
+if __name__ == "__main__":
+    sys.exit(main())

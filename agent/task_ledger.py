@@ -6,14 +6,18 @@
 在月末由 ops/task_cost.py 用账单数据分摊得出；账本保证每一笔账单费用
 都能落到具体任务与租户上。
 
-账本格式为 JSON Lines，一行一个任务，追加写入。生产部署时把文件换成
-日志管道（Cloud Logging 的结构化日志经日志路由导出到 BigQuery），
-记录字段保持不变。
+账本有两种写法。JsonlLedger 追加写入 JSON Lines 文件，适合单机与带
+持久盘的部署。StdoutLedger 把记录作为一行 JSON 写到标准输出，Cloud Run
+与 GKE 上的标准输出由 Cloud Logging 按结构化日志收集，记录落在
+jsonPayload 下；用日志路由按 jsonPayload.logName_suffix="task-ledger"
+过滤导出到 BigQuery，报表前把同一统计期的记录导出为 JSON Lines 即可由
+read_ledger 读取。两种写法的记录字段相同。
 """
 
 from __future__ import annotations
 
 import json
+import sys
 import threading
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -58,7 +62,23 @@ class JsonlLedger:
             handle.write(line + "\n")
 
 
+class StdoutLedger:
+    """把记录写成一行结构化日志，供云上日志系统收集。"""
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+
+    def append(self, record: TaskRecord) -> None:
+        line = json.dumps(
+            {"logName_suffix": "task-ledger", "record": asdict(record)}, ensure_ascii=False, sort_keys=True
+        )
+        with self._lock:
+            sys.stdout.write(line + "\n")
+            sys.stdout.flush()
+
+
 def read_ledger(path: str | Path) -> list[TaskRecord]:
+    """读取账本文件；同时接受 StdoutLedger 的结构化日志行（record 包在外层对象里）。"""
     records: list[TaskRecord] = []
     with Path(path).open(encoding="utf-8") as handle:
         for line in handle:
@@ -66,6 +86,8 @@ def read_ledger(path: str | Path) -> list[TaskRecord]:
             if not line or line.startswith("//"):
                 continue
             data = json.loads(line)
+            if "record" in data and "task_id" not in data:
+                data = data["record"]
             data["tool_calls"] = {str(k): int(v) for k, v in (data.get("tool_calls") or {}).items()}
             records.append(TaskRecord(**data))
     return records

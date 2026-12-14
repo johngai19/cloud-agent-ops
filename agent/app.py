@@ -17,7 +17,7 @@ from .cost_guard import BreakerOpen, SpendRateBreaker, TaskBudget
 from .model_client import ModelClient, ModelSettings
 from .pricing import PriceTable, load_price_table
 from .service import AgentService
-from .task_ledger import JsonlLedger, Ledger
+from .task_ledger import JsonlLedger, Ledger, StdoutLedger
 from .tools import ToolRegistry, build_default_registry
 
 
@@ -52,7 +52,8 @@ def _cost_guards(
             cooldown_seconds=settings.tenant_breaker_cooldown_seconds,
         )
     if ledger is None and settings.task_ledger_path:
-        ledger = JsonlLedger(settings.task_ledger_path)
+        # "-" 表示写标准输出，由 Cloud Run 与 GKE 的日志系统收集
+        ledger = StdoutLedger() if settings.task_ledger_path == "-" else JsonlLedger(settings.task_ledger_path)
     return prices, budget, breaker, ledger
 
 

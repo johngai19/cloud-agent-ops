@@ -78,3 +78,21 @@ def test_policy_validation():
     with pytest.raises(ValueError):
         DriftPolicy(baseline_pass_rate=0.9, review_drop=0.1, rollback_drop=0.05, min_samples=10,
                     consecutive_windows=1)
+
+
+def test_cli_reads_jsonl_and_maps_actions_to_exit_codes(tmp_path, capsys):
+    import json
+
+    from ops.online_eval import main
+
+    path = tmp_path / "graded.jsonl"
+    rows = [{"task_id": f"{w}-{i}", "window": w, "passed": i < n, "judge": "j", "release": "r1"}
+            for w, n in (("d1", 78), ("d2", 76)) for i in range(100)]
+    path.write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
+    args = [str(path), "--baseline-pass-rate", "0.9", "--review-drop", "0.05", "--rollback-drop", "0.10",
+            "--min-samples", "50", "--consecutive-windows", "2"]
+    assert main(args) == 3
+    assert "rollback" in capsys.readouterr().out
+    rows = [{"task_id": f"d1-{i}", "window": "d1", "passed": i < 89, "judge": "j", "release": "r1"} for i in range(100)]
+    path.write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
+    assert main(args) == 0

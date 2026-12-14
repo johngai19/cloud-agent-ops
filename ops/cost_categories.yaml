@@ -2,6 +2,9 @@
 # 规则按顺序匹配，第一条命中生效；service 与账单导出的 service.description
 # 全等，sku 为 sku.description 的子串（不区分大小写，留空不限）。
 # 未命中任何规则的行计入 unclassified，按第 4 章的账单核对流程追到来源。
+# 服务名与 SKU 描述以所在计费账号的实际账单导出为准：首次使用前对一个月
+# 的导出按 service.description、sku.description 分组列出全部取值，逐条
+# 核对本文件的规则，平台改名或新增 SKU 后同样复核一次。
 rules:
   # 模型 token：Vertex AI 上的模型调用
   - {category: model, service: Vertex AI}

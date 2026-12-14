@@ -84,11 +84,19 @@ def classify_billing_rows(rows: Iterable[dict], rules: Sequence[CategoryRule], n
 def load_billing_csv(path: str | Path, workload: str | None = None) -> list[dict]:
     """读账单导出 CSV。以 # 开头的行是注释，首条注释作为数据说明保留。
 
-    列名按 BigQuery 标准账单导出展开：service.description、
-    sku.description、cost、currency、labels.workload 等。
+    列名接受两种写法：点号形式（service.description、sku.description、
+    labels.workload）与 ops/sql/billing_for_task_cost.sql 查询输出的下划线
+    形式（service_description、sku_description、labels_workload）。
     """
     rows, _ = _read_billing(path, workload)
     return rows
+
+
+def _column(raw: dict, dotted: str) -> str:
+    value = raw.get(dotted)
+    if value is None:
+        value = raw.get(dotted.replace(".", "_"))
+    return (value or "").strip()
 
 
 def _read_billing(path: str | Path, workload: str | None) -> tuple[list[dict], str]:
@@ -105,11 +113,11 @@ def _read_billing(path: str | Path, workload: str | None) -> tuple[list[dict], s
         if not cost:
             continue
         row = {
-            "service": (raw.get("service.description") or "").strip(),
-            "sku": (raw.get("sku.description") or "").strip(),
+            "service": _column(raw, "service.description"),
+            "sku": _column(raw, "sku.description"),
             "cost": float(cost),
-            "workload": (raw.get("labels.workload") or "").strip(),
-            "currency": (raw.get("currency") or "").strip(),
+            "workload": _column(raw, "labels.workload"),
+            "currency": _column(raw, "currency"),
         }
         if workload is None or row["workload"] == workload:
             rows.append(row)

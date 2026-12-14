@@ -129,3 +129,28 @@ def test_ledger_record_round_trip(tmp_path):
     line = path.read_text(encoding="utf-8").strip()
     assert json.loads(line)["tool_calls"] == {"fetch_text": 2}
     assert read_ledger(path) == [rec]
+
+
+def test_stdout_ledger_writes_structured_log_line(capsys):
+    from agent.task_ledger import StdoutLedger
+
+    rec = TaskRecord(
+        task_id="s1", tenant="t", status="completed", model="m", steps=1, prompt_tokens=1,
+        cached_prompt_tokens=0, completion_tokens=1,
+    )
+    StdoutLedger().append(rec)
+    line = capsys.readouterr().out.strip()
+    data = json.loads(line)
+    assert data["logName_suffix"] == "task-ledger"
+    assert data["record"]["task_id"] == "s1"
+
+
+def test_read_ledger_accepts_structured_log_lines(tmp_path):
+    from agent.task_ledger import StdoutLedger  # noqa: F401  形状与 StdoutLedger 输出一致
+
+    rec = {"task_id": "s2", "tenant": "t", "status": "failed", "model": "m", "steps": 0, "prompt_tokens": 0,
+           "cached_prompt_tokens": 0, "completion_tokens": 0, "tool_calls": {}, "runtime_seconds": 0.1,
+           "storage_bytes": 0, "model_cost_estimate": 0.0, "started_at": ""}
+    path = tmp_path / "export.jsonl"
+    path.write_text(json.dumps({"logName_suffix": "task-ledger", "record": rec}) + "\n", encoding="utf-8")
+    assert read_ledger(path)[0].task_id == "s2"
