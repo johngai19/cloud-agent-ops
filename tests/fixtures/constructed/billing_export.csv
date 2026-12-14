@@ -1,0 +1,12 @@
+# constructed fixture: 构造数据，形状仿 BigQuery 标准账单导出，数值为构造值，与任何真实账单无关
+billing_account_id,project.id,service.description,sku.description,usage_start_time,cost,currency,labels.workload,labels.env
+000000-000000-000000,demo-project,Vertex AI,Gemini 3.5 Flash Text Input,2026-12-01T00:00:00Z,0.0300,USD,agent,dev
+000000-000000-000000,demo-project,Vertex AI,Gemini 3.5 Flash Text Output,2026-12-01T00:00:00Z,0.0450,USD,agent,dev
+000000-000000-000000,demo-project,Vertex AI,Gemini 3.5 Flash Cached Input,2026-12-01T00:00:00Z,0.0030,USD,agent,dev
+000000-000000-000000,demo-project,Compute Engine,E2 Instance Core running in Hong Kong,2026-12-01T00:00:00Z,0.2100,USD,agent,dev
+000000-000000-000000,demo-project,Compute Engine,E2 Instance Ram running in Hong Kong,2026-12-01T00:00:00Z,0.0900,USD,agent,dev
+000000-000000-000000,demo-project,Compute Engine,Balanced PD Capacity in Hong Kong,2026-12-01T00:00:00Z,0.0400,USD,agent,dev
+000000-000000-000000,demo-project,Cloud Storage,Standard Storage Hong Kong,2026-12-01T00:00:00Z,0.0080,USD,agent,dev
+000000-000000-000000,demo-project,Networking,Network Internet Egress from Hong Kong,2026-12-01T00:00:00Z,0.0120,USD,agent,dev
+000000-000000-000000,demo-project,Compute Engine,E2 Instance Core running in Hong Kong,2026-12-01T00:00:00Z,0.1500,USD,gateway,dev
+000000-000000-000000,demo-project,Cloud Logging,Log Volume,2026-12-01T00:00:00Z,,USD,agent,dev

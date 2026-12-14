@@ -25,6 +25,9 @@ dev = [
     "ruff>=0.6",
     "pyyaml",
 ]
+evals = [
+    "inspect_ai==0.3.297",
+]
 
 [tool.setuptools.packages.find]
 include = ["agent*", "ops*"]

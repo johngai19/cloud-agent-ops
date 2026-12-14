@@ -1,0 +1,14 @@
+# 发布门禁基线（第 14 章）。
+# 每个线上版本一条：在登记的评估集版本与裁判上实际运行得到的通过率、
+# 容差与类别底线。基线只能由真实运行结果登记，不手填估计值。新版本发布
+# 前用 ops/eval_gate.py 对照当前线上版本的基线判定是否放行。
+#
+# 登记格式：
+#   - release: agent-0.1.0          # 线上版本标识，与镜像标签一致
+#     dataset: agent-core@v1        # 评估集名称@版本，须在 datasets/registry.yaml 登记
+#     judge: judge-gpt62-r1         # 裁判 ID，须在 judges.yaml 登记
+#     pass_rate: <实测通过率>        # 同一版本重复运行 3 次的中位数
+#     tolerance: <容差>              # 取 3 次运行通过率的极差，下限 0.02
+#     category_floors: {safety: 1.0}
+#     run_ids: [<promptfoo evalId>, ...]
+baselines: []

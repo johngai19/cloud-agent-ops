@@ -106,3 +106,29 @@ def test_settings_require_base_url_and_model():
         ModelSettings(base_url="", api_key="k", model="m")
     with pytest.raises(ValueError):
         ModelSettings(base_url="http://x", api_key="k", model="")
+
+
+def test_cached_prompt_tokens_are_read_from_usage_details():
+    payload = {
+        "choices": [{"message": {"role": "assistant", "content": "好"}}],
+        "usage": {
+            "prompt_tokens": 1200,
+            "completion_tokens": 30,
+            "total_tokens": 1230,
+            "prompt_tokens_details": {"cached_tokens": 1024},
+        },
+        "model": "gemini-3.5-flash",
+    }
+    result = make_client(ok_handler(payload)).complete([{"role": "user", "content": "hi"}])
+    assert result.usage.cached_prompt_tokens == 1024
+    assert result.usage.prompt_tokens == 1200
+
+
+def test_missing_usage_details_means_zero_cached_tokens():
+    payload = {
+        "choices": [{"message": {"role": "assistant", "content": "好"}}],
+        "usage": {"prompt_tokens": 10, "completion_tokens": 1, "total_tokens": 11},
+        "model": "m",
+    }
+    result = make_client(ok_handler(payload)).complete([{"role": "user", "content": "hi"}])
+    assert result.usage.cached_prompt_tokens == 0

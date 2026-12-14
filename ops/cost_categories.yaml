@@ -1,0 +1,21 @@
+# 账单行分类规则（第 15 章）：把账单导出的每一行归到四部分计量之一。
+# 规则按顺序匹配，第一条命中生效；service 与账单导出的 service.description
+# 全等，sku 为 sku.description 的子串（不区分大小写，留空不限）。
+# 未命中任何规则的行计入 unclassified，按第 4 章的账单核对流程追到来源。
+rules:
+  # 模型 token：Vertex AI 上的模型调用
+  - {category: model, service: Vertex AI}
+  # 存储：持久盘先于 Compute Engine 的计算规则匹配
+  - {category: storage, service: Compute Engine, sku: PD Capacity}
+  - {category: storage, service: Compute Engine, sku: Snapshot}
+  - {category: storage, service: Cloud Storage}
+  # 运行时计算：四种部署形态
+  - {category: runtime, service: Compute Engine, sku: Core}
+  - {category: runtime, service: Compute Engine, sku: Ram}
+  - {category: runtime, service: Cloud Run}
+  - {category: runtime, service: Kubernetes Engine}
+  - {category: runtime, service: Gemini Enterprise Agent Platform, sku: Agent Compute}
+  - {category: runtime, service: Gemini Enterprise Agent Platform, sku: Agent Memory}
+  - {category: storage, service: Gemini Enterprise Agent Platform, sku: Agent Storage}
+  # 工具：按次计费的外部 API 在此登记，例如地图类工具
+  - {category: tool, service: Places API}

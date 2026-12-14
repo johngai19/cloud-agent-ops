@@ -1,0 +1,19 @@
+# 价目表模板（第 15 章）：agent/pricing.py 与 ops/task_cost.py 共用。
+# 单价按各供应商官方定价页的当日读数填写，填写后记 effective_date；
+# 供应商调价时新增一份带新日期的价目文件，旧文件保留供历史报表重算。
+# 模板里的 null 必须替换为数值，未替换时加载即报错，不会按零价计算。
+currency: USD
+effective_date: null
+models:
+  # 网关里登记的模型名，与 gateway/config.yaml 的 model_name 一致
+  gemini-3.5-flash:
+    input_per_mtok: null          # 未命中缓存的输入，每百万 token
+    cached_input_per_mtok: null   # 命中缓存的输入，每百万 token
+    output_per_mtok: null         # 输出，每百万 token
+  claude-sonnet-5-5:
+    input_per_mtok: null
+    cached_input_per_mtok: null
+    output_per_mtok: null
+tools:
+  # 按次计费的工具；不在此列的工具视为无直接费用
+  fetch_text: 0.0

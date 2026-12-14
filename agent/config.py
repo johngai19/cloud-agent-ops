@@ -27,6 +27,13 @@ class Settings:
     allowed_hosts: frozenset[str] = field(default_factory=frozenset)
     host: str = "0.0.0.0"
     port: int = 8080
+    # 成本护栏（第 15 章）：价目文件为空时不启用预算与熔断。
+    price_table_path: str = ""
+    task_max_cost: float = 0.0
+    tenant_spend_window_seconds: float = 600.0
+    tenant_max_window_spend: float = 0.0
+    tenant_breaker_cooldown_seconds: float = 300.0
+    task_ledger_path: str = ""
 
     @classmethod
     def from_env(cls) -> Settings:
@@ -41,4 +48,14 @@ class Settings:
             allowed_hosts=_hosts_from_env(os.environ.get("TOOL_ALLOWED_HOSTS", "")),
             host=os.environ.get("HOST", cls.host),
             port=int(os.environ.get("PORT", cls.port)),
+            price_table_path=os.environ.get("PRICE_TABLE_PATH", cls.price_table_path),
+            task_max_cost=float(os.environ.get("TASK_MAX_COST", cls.task_max_cost)),
+            tenant_spend_window_seconds=float(
+                os.environ.get("TENANT_SPEND_WINDOW_SECONDS", cls.tenant_spend_window_seconds)
+            ),
+            tenant_max_window_spend=float(os.environ.get("TENANT_MAX_WINDOW_SPEND", cls.tenant_max_window_spend)),
+            tenant_breaker_cooldown_seconds=float(
+                os.environ.get("TENANT_BREAKER_COOLDOWN_SECONDS", cls.tenant_breaker_cooldown_seconds)
+            ),
+            task_ledger_path=os.environ.get("TASK_LEDGER_PATH", cls.task_ledger_path),
         )

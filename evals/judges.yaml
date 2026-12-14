@@ -1,0 +1,13 @@
+# 裁判模型登记（第 14 章）。
+# 裁判模型是评估结果的一部分：同一份回答换一个裁判可以得到不同的分数，
+# 因此分数序列只在同一裁判 ID 下可比。裁判经 LiteLLM 网关调用，model 为
+# 网关登记的模型名，model_version 为网关配置里该模型名指向的上游型号，
+# 两者都要锁定。更换裁判模型或修改评分细则时新增一条登记，并在新裁判上
+# 对当前线上版本重跑评估集、重建基线（evals/baselines.yaml）。
+judges:
+  - id: judge-gpt62-r1
+    provider: litellm-gateway
+    model: gpt-6.2
+    model_version: openai/gpt-6.2
+    rubric_version: r1
+    valid_from: 2026-12-14

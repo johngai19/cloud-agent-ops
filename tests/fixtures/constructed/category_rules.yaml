@@ -1,0 +1,8 @@
+# constructed fixture: 与 ops/cost_categories.yaml 同结构的分类规则副本，供测试固定输入。
+rules:
+  - {category: model, service: Vertex AI}
+  - {category: storage, service: Compute Engine, sku: PD Capacity}
+  - {category: runtime, service: Compute Engine, sku: Core}
+  - {category: runtime, service: Compute Engine, sku: Ram}
+  - {category: runtime, service: Cloud Run}
+  - {category: storage, service: Cloud Storage}

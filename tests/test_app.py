@@ -46,3 +46,39 @@ def test_run_task_validates_prompt():
     client = make_test_client()
     response = client.post("/tasks", json={"prompt": ""})
     assert response.status_code == 422
+
+
+def test_tenant_header_and_breaker_open_returns_429():
+    from agent.cost_guard import SpendRateBreaker
+    from agent.pricing import ModelPrice, PriceTable
+
+    prices = PriceTable(models={"test-model": ModelPrice(1.0, 0.25, 4.0)})
+    breaker = SpendRateBreaker(window_seconds=600, max_spend=0.5, cooldown_seconds=120)
+    breaker.record("tenant-z", 1.0)
+    app = create_app(
+        settings=Settings(allowed_hosts=frozenset()),
+        model_client=FixedClient(),
+        registry=build_default_registry(set()),
+        prices=prices,
+        breaker=breaker,
+    )
+    client = TestClient(app)
+    blocked = client.post("/tasks", json={"prompt": "你好"}, headers={"X-Tenant-Id": "tenant-z"})
+    assert blocked.status_code == 429
+    assert int(blocked.headers["Retry-After"]) > 0
+    ok = client.post("/tasks", json={"prompt": "你好"}, headers={"X-Tenant-Id": "tenant-other"})
+    assert ok.status_code == 200
+    assert ok.json()["task_id"]
+    assert ok.json()["cost_estimate"] > 0
+
+
+def test_settings_read_cost_guard_variables(monkeypatch):
+    monkeypatch.setenv("TASK_MAX_COST", "0.05")
+    monkeypatch.setenv("TENANT_SPEND_WINDOW_SECONDS", "900")
+    monkeypatch.setenv("TENANT_MAX_WINDOW_SPEND", "2.5")
+    monkeypatch.setenv("TASK_LEDGER_PATH", "/tmp/ledger.jsonl")
+    settings = Settings.from_env()
+    assert settings.task_max_cost == 0.05
+    assert settings.tenant_spend_window_seconds == 900
+    assert settings.tenant_max_window_spend == 2.5
+    assert settings.task_ledger_path == "/tmp/ledger.jsonl"

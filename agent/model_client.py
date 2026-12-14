@@ -43,15 +43,23 @@ class ModelSettings:
 
 @dataclass(frozen=True)
 class Usage:
+    """一次或多次调用的 token 用量。
+
+    cached_prompt_tokens 是 prompt_tokens 中命中提示缓存的部分，按缓存价
+    计费；端点未返回该字段时为 0。缓存命中率与单任务成本都从这里取数。
+    """
+
     prompt_tokens: int = 0
     completion_tokens: int = 0
     total_tokens: int = 0
+    cached_prompt_tokens: int = 0
 
     def __add__(self, other: Usage) -> Usage:
         return Usage(
             prompt_tokens=self.prompt_tokens + other.prompt_tokens,
             completion_tokens=self.completion_tokens + other.completion_tokens,
             total_tokens=self.total_tokens + other.total_tokens,
+            cached_prompt_tokens=self.cached_prompt_tokens + other.cached_prompt_tokens,
         )
 
 
@@ -142,10 +150,14 @@ class ModelClient:
                 ToolCall(id=raw.get("id", ""), name=function.get("name", ""), arguments=arguments)
             )
         usage_body = body.get("usage") or {}
+        # OpenAI 兼容形状把缓存命中数放在 prompt_tokens_details.cached_tokens；
+        # LiteLLM 网关对各家供应商统一换算到这一字段。
+        details = usage_body.get("prompt_tokens_details") or {}
         usage = Usage(
             prompt_tokens=int(usage_body.get("prompt_tokens", 0)),
             completion_tokens=int(usage_body.get("completion_tokens", 0)),
             total_tokens=int(usage_body.get("total_tokens", 0)),
+            cached_prompt_tokens=int(details.get("cached_tokens") or 0),
         )
         return CompletionResult(
             text=message.get("content") or "",

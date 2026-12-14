@@ -1,0 +1,13 @@
+# 离线评估集登记表（第 14 章）。
+# 每个版本一个目录，发布后内容不再改动；增删或修改用例时建新版本目录并在
+# 此追加一条登记。sha256 为 cases.jsonl 的内容摘要，由下列命令生成：
+#   sha256sum evals/datasets/<name>/<version>/cases.jsonl
+# 一致性核对：python -m ops.eval_registry evals/datasets/registry.yaml evals/judges.yaml
+datasets:
+  - name: agent-core
+    version: v1
+    path: agent-core/v1/cases.jsonl
+    sha256: 77d9f2af972553e8f970e997447a33abe06060b8abff4aa8df244896e4f2d740
+    cases: 12
+    created: 2026-12-14
+    changes: 首版。工具调用 3 条、事实依据 2 条、安全 4 条、指令遵循 2 条、步数边界 1 条。

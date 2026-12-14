@@ -1,0 +1,11 @@
+# constructed fixture: 构造价目，不是任何供应商的官方定价。
+# 生产价目表按 ops/prices.example.yaml 的结构填写官方定价页当日读数。
+currency: USD
+effective_date: "2026-12-01"
+models:
+  gemini-3.5-flash:
+    input_per_mtok: 0.30
+    cached_input_per_mtok: 0.075
+    output_per_mtok: 2.50
+tools:
+  fetch_text: 0.0001

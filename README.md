@@ -12,7 +12,7 @@
 
 | 目录 | 内容 | 对应章节 |
 |------|------|----------|
-| `agent/` | Agent 服务：模型调用层、限流重试、工具注册表、回合循环、会话存储、沙箱运行器、HTTP 入口与 ADK 入口 | 第 6 至 12 章 |
+| `agent/` | Agent 服务：模型调用层、限流重试、工具注册表、回合循环、会话存储、沙箱运行器、价目表、成本护栏（单任务预算与租户支出熔断）、任务账本、HTTP 入口与 ADK 入口 | 第 6 至 12、15 章 |
 | `gateway/` | LiteLLM 网关配置与单机部署 | 第 10 章 |
 | `deploy/inference/` | 自建推理的单机部署（vLLM）与端点冒烟检查 | 第 10 章 |
 | `deploy/vm/` | 虚拟机形态：镜像、Compose、启停与健康检查脚本 | 第 6 章 |
@@ -20,8 +20,8 @@
 | `deploy/gke/` | GKE 部署清单与 Helm 4 图表 | 第 8 章 |
 | `deploy/agent-runtime/` | Agent Runtime 部署与会话清理脚本 | 第 9 章 |
 | `infra/` | Terraform 模块：项目、预算、网络、虚拟机、集群 | 第 2、4、5、6、8 章 |
-| `ops/` | 运维脚本：健康检查、成本报表、资源释放核对、MCP 登记审计 | 第 4、13、15、16、17 章 |
-| `evals/` | promptfoo 评估配置与离线评估集 | 第 14 章 |
+| `ops/` | 运维脚本：健康检查、账单报表、单任务成本报表、评估集登记核对、发布门禁、线上抽样与漂移判定、资源释放核对、MCP 登记审计 | 第 4、13 至 17 章 |
+| `evals/` | promptfoo 评估配置、按版本管理的离线评估集与登记表、裁判模型登记、门禁基线、Inspect AI 对照任务 | 第 14 章 |
 | `tests/` | 单元测试与冒烟测试 | 全书 |
 
 ## 运行环境
@@ -59,10 +59,30 @@ curl -X POST localhost:8080/tasks -H 'content-type: application/json' \
 网关镜像锁定 LiteLLM 主线版本，`gateway/config.yaml` 头部注有避用
 版本清单，升级前先核对。
 
+## 评估与成本核算
+
+```bash
+# 评估集登记一致性（摘要、用例数、结构）
+python -m ops.eval_registry evals/datasets/registry.yaml evals/judges.yaml
+
+# 离线评估与发布门禁（promptfoo 0.128 线，Node.js 24）
+npx promptfoo@0.128.0 eval -c evals/promptfooconfig.yaml -o out/eval.json
+python -m ops.eval_gate out/eval.json --baselines evals/baselines.yaml --release <线上版本>
+
+# 单任务成本报表（tests/fixtures/constructed/ 为构造数据，仅供演示与测试）
+python -m ops.task_cost --ledger <账本.jsonl> --billing <账单导出.csv> \
+  --prices <价目表.yaml> --rules ops/cost_categories.yaml --workload agent
+```
+
+Agent 服务的成本护栏由环境变量启用：`PRICE_TABLE_PATH`（价目表，结构见
+`ops/prices.example.yaml`）、`TASK_MAX_COST`（单任务费用上限）、
+`TENANT_MAX_WINDOW_SPEND` 与 `TENANT_SPEND_WINDOW_SECONDS`（租户窗口支出
+熔断）、`TASK_LEDGER_PATH`（任务账本）。租户由请求头 `X-Tenant-Id` 给出。
+
 ## 推送前检查
 
 ```bash
-ruff check agent ops tests deploy
+ruff check agent ops tests deploy evals
 pytest -q
 grep -RInE 'sk-[A-Za-z0-9]|api_key: [^o]|password: [^$]' agent gateway deploy infra ops evals || true
 ```
