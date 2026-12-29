@@ -21,11 +21,19 @@ spec:
     metadata:
       labels:
         app: {{ .Release.Name }}
+        team: platform
+        env: prod
+        workload: agent
     spec:
       serviceAccountName: {{ .Values.serviceAccountName }}
+      terminationGracePeriodSeconds: {{ .Values.terminationGracePeriodSeconds }}
       containers:
         - name: agent
+          {{- if .Values.image.digest }}
+          image: "{{ .Values.image.repository }}@{{ .Values.image.digest }}"
+          {{- else }}
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          {{- end }}
           imagePullPolicy: {{ .Values.image.pullPolicy }}
           ports:
             - containerPort: 8080
@@ -39,6 +47,10 @@ spec:
                 secretKeyRef:
                   name: {{ .Values.model.apiKeySecret }}
                   key: {{ .Values.model.apiKeySecretKey }}
+          lifecycle:
+            preStop:
+              sleep:
+                seconds: {{ .Values.preStopSleepSeconds }}
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
           readinessProbe:

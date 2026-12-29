@@ -2,8 +2,18 @@ replicaCount: 2
 image:
   repository: asia-east2-docker.pkg.dev/PROJECT_ID/cloud-ops/agent
   tag: latest
+  # 非空时以摘要指定镜像并忽略 tag，线上环境在 values-prod.yaml 给出。
+  digest: ""
   pullPolicy: IfNotPresent
 serviceAccountName: cloud-ops-agent
+googleServiceAccount: cloud-ops-agent@PROJECT_ID.iam.gserviceaccount.com
+gateway:
+  serviceName: cloud-ops-gateway
+  externalName: cloud-ops-agent-vm.asia-east2-a.c.PROJECT_ID.internal
+terminationGracePeriodSeconds: 900
+preStopSleepSeconds: 5
+podDisruptionBudget:
+  minAvailable: 1
 model:
   baseUrl: http://cloud-ops-gateway:4000/v1
   name: gemini-3.5-flash

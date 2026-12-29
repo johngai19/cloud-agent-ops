@@ -1,0 +1,12 @@
+# 网关的集群内服务名。网关仍在虚拟机上运行（第 6 章），ExternalName 把
+# cloud-ops-gateway 解析到实例的内部域名，网关迁入集群时只改本文件。
+# Pod 网段到实例 4000 端口的放行规则在 infra/cluster。
+apiVersion: v1
+kind: Service
+metadata:
+  name: cloud-ops-gateway
+  labels:
+    app: cloud-ops-gateway
+spec:
+  type: ExternalName
+  externalName: cloud-ops-agent-vm.asia-east2-a.c.PROJECT_ID.internal

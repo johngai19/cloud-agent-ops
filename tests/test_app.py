@@ -82,3 +82,35 @@ def test_settings_read_cost_guard_variables(monkeypatch):
     assert settings.tenant_spend_window_seconds == 900
     assert settings.tenant_max_window_spend == 2.5
     assert settings.task_ledger_path == "/tmp/ledger.jsonl"
+
+
+def test_healthz_answers_while_tasks_occupy_worker_threads():
+    """长任务占满工作线程时探针仍须应答，否则存活探针会误杀在途任务。"""
+    import asyncio
+    import threading
+
+    import httpx
+
+    release = threading.Event()
+
+    class BlockingClient:
+        def complete(self, messages, tools=None, temperature=None):
+            release.wait(timeout=10)
+            raise RuntimeError("released")
+
+    app = create_app(settings=Settings(), model_client=BlockingClient())
+
+    async def scenario() -> int:
+        transport = httpx.ASGITransport(app=app, raise_app_exceptions=False)
+        async with httpx.AsyncClient(transport=transport, base_url="http://agent") as client:
+            # 同步处理函数的线程池默认 40 个线程，60 条任务足以占满。
+            tasks = [asyncio.create_task(client.post("/tasks", json={"prompt": "x"})) for _ in range(60)]
+            await asyncio.sleep(0.5)
+            try:
+                response = await asyncio.wait_for(client.get("/healthz"), timeout=2)
+                return response.status_code
+            finally:
+                release.set()
+                await asyncio.gather(*tasks, return_exceptions=True)
+
+    assert asyncio.run(scenario()) == 200

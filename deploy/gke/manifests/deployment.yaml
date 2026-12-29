@@ -23,8 +23,14 @@ spec:
     metadata:
       labels:
         app: cloud-ops-agent
+        # 费用分摊按 Pod 标签拆分，三项与 Deployment 的标签同值。
+        team: platform
+        env: prod
+        workload: agent
     spec:
       serviceAccountName: cloud-ops-agent
+      # 与第 7 章的请求超时同值，副本退出前让在途任务执行完。
+      terminationGracePeriodSeconds: 900
       containers:
         - name: agent
           image: asia-east2-docker.pkg.dev/PROJECT_ID/cloud-ops/agent:latest
@@ -40,6 +46,11 @@ spec:
                 secretKeyRef:
                   name: litellm-master-key
                   key: master-key
+          lifecycle:
+            preStop:
+              # 等端点摘除传播完成后再停进程，避免退出瞬间仍有新请求到达。
+              sleep:
+                seconds: 5
           resources:
             requests:
               cpu: 250m

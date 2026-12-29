@@ -89,8 +89,10 @@ def create_app(
 
     app = FastAPI(title="cloud-agent-ops agent service", version="0.1.0")
 
+    # 协程写法让探针在事件循环里直接应答，不占用执行任务的线程池。写成同步
+    # 函数时，长任务占满线程池后探针超时，集群会把在途任务连同副本一起重启。
     @app.get("/healthz")
-    def healthz() -> dict:
+    async def healthz() -> dict:
         return {"status": "ok"}
 
     @app.post("/tasks", response_model=TaskResponse)

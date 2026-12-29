@@ -1,0 +1,11 @@
+# 主动驱逐（节点升级、节点缩容）期间至少保留一个可用副本。
+# 取值必须小于副本下限，相等时节点无法排空，升级会一直等到超时。
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: cloud-ops-agent
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: cloud-ops-agent

@@ -1,0 +1,67 @@
+# Argo CD 交付定义：一个项目限定来源与可写对象，一个应用同步 Helm 图表。
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: cloud-ops
+  namespace: argocd
+spec:
+  description: 贯穿实例的交付范围
+  sourceRepos:
+    - https://github.com/johngai19/cloud-agent-ops.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: default
+  # 集群级对象不在本项目的可写范围内；命名空间内只放行图表渲染的五类对象。
+  clusterResourceWhitelist: []
+  namespaceResourceWhitelist:
+    - group: ""
+      kind: ServiceAccount
+    - group: ""
+      kind: Service
+    - group: apps
+      kind: Deployment
+    - group: autoscaling
+      kind: HorizontalPodAutoscaler
+    - group: policy
+      kind: PodDisruptionBudget
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: cloud-ops-agent
+  namespace: argocd
+spec:
+  project: cloud-ops
+  source:
+    repoURL: https://github.com/johngai19/cloud-agent-ops.git
+    targetRevision: main
+    path: deploy/gke/chart
+    helm:
+      releaseName: cloud-ops-agent
+      valueFiles:
+        - values.yaml
+        - values-prod.yaml
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: default
+  # 副本数在运行期由 HPA 改写，差异比较与同步都不处理这一字段。
+  ignoreDifferences:
+    - group: apps
+      kind: Deployment
+      name: cloud-ops-agent
+      jsonPointers:
+        - /spec/replicas
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - RespectIgnoreDifferences=true
+    retry:
+      limit: 3
+      backoff:
+        duration: 30s
+        factor: 2
+        maxDuration: 5m
+  # 与 Deployment 保留的历史修订数同为 10，供查询历次同步。
+  revisionHistoryLimit: 10

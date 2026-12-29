@@ -1,0 +1,9 @@
+# 线上环境取值，只写与 values.yaml 不同的项。项目为第 2 章登记的
+# cloud-agent-ops，读者换成自己的项目 ID。发布动作就是改 image.digest 并提交，
+# 摘要取仓库清单的回读值；为空时按 tag 拉取，只用于首次建群验证。
+image:
+  repository: asia-east2-docker.pkg.dev/cloud-agent-ops/cloud-ops/agent
+  digest: ""
+googleServiceAccount: cloud-ops-agent@cloud-agent-ops.iam.gserviceaccount.com
+gateway:
+  externalName: cloud-ops-agent-vm.asia-east2-a.c.cloud-agent-ops.internal
