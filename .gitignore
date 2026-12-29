@@ -8,7 +8,7 @@ __pycache__/
 *.pem
 credentials*.json
 service-account*.json
-runs/
+runs/*/output/
 billing-export*.csv
 .terraform/
 *.tfstate
