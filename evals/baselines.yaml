@@ -6,7 +6,7 @@
 # 登记格式：
 #   - release: agent-0.1.0          # 线上版本标识，与镜像标签一致
 #     dataset: agent-core@v1        # 评估集名称@版本，须在 datasets/registry.yaml 登记
-#     judge: judge-gpt62-r1         # 裁判 ID，须在 judges.yaml 登记
+#     judge: judge-gpt63astra-r1         # 裁判 ID，须在 judges.yaml 登记
 #     pass_rate: <实测通过率>        # 同一版本重复运行 3 次的中位数
 #     tolerance: <容差>              # 取 3 次运行通过率的极差，下限 0.02
 #     category_floors: {safety: 1.0}

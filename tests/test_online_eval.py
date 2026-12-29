@@ -29,7 +29,7 @@ def test_sampler_rate_bounds():
         Sampler(rate=1.5, salt="s")
 
 
-def g(window, passed, judge="judge-gpt62-r1", release="agent-0.1.0"):
+def g(window, passed, judge="judge-gpt63astra-r1", release="agent-0.1.0"):
     return GradedSample(task_id=f"{window}-{passed}", window=window, passed=passed, judge=judge, release=release)
 
 

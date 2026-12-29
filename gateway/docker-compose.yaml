@@ -1,7 +1,7 @@
 # 网关单机形态：与 deploy/vm 的 Compose 组合使用，也可独立在开发机运行。
 services:
   gateway:
-    image: ghcr.io/berriai/litellm:v1.113.3
+    image: ghcr.io/berriai/litellm:v1.115.1
     command: ["--config", "/app/config.yaml", "--port", "4000"]
     ports:
       - "4000:4000"
@@ -21,13 +21,13 @@ services:
       timeout: 5s
       retries: 4
   db:
-    image: postgres:18
+    image: postgres:19
     environment:
       POSTGRES_DB: litellm
       POSTGRES_USER: litellm
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
     volumes:
-      - gateway-db:/var/lib/postgresql/data
+      - gateway-db:/var/lib/postgresql
 
 volumes:
   gateway-db:

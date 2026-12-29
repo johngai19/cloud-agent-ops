@@ -11,3 +11,9 @@ judges:
     model_version: openai/gpt-6.2
     rubric_version: r1
     valid_from: 2026-12-14
+  - id: judge-gpt63astra-r1
+    provider: litellm-gateway
+    model: gpt-6.3-astra
+    model_version: openai/gpt-6.3-astra
+    rubric_version: r1
+    valid_from: 2026-12-21

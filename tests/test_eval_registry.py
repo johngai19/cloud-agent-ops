@@ -99,7 +99,7 @@ def test_judges_require_pinned_model_version(tmp_path):
     path = tmp_path / "judges.yaml"
     path.write_text(
         "judges:\n"
-        "  - {id: j1, provider: openai, model: gpt-6.2, model_version: '', rubric_version: r1, valid_from: 2026-12-14}\n",
+        "  - {id: j1, provider: openai, model: gpt-6.3-astra, model_version: '', rubric_version: r1, valid_from: 2026-12-14}\n",
         encoding="utf-8",
     )
     with pytest.raises(RegistryError):

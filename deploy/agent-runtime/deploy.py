@@ -34,7 +34,7 @@ def main() -> int:
         agent_engine=app,
         requirements=[
             "google-adk>=2,<3",
-            "litellm>=1.108",
+            "litellm>=1.114.2",
             "fastapi",
             "httpx",
             "pydantic>=2",

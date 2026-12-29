@@ -6,7 +6,7 @@
 description: cloud-ops agent release gate
 metadata:
   dataset: agent-core@v1
-  judge: judge-gpt62-r1
+  judge: judge-gpt63astra-r1
 
 providers:
   - id: http
@@ -33,9 +33,9 @@ evaluateOptions:
 
 defaultTest:
   options:
-    # 裁判模型：经 LiteLLM 网关调用，对应 judges.yaml 的 judge-gpt62-r1
+    # 裁判模型：经 LiteLLM 网关调用，对应 judges.yaml 的 judge-gpt63astra-r1
     provider:
-      id: openai:chat:gpt-6.2
+      id: openai:chat:gpt-6.3-astra
       config:
         apiBaseUrl: '{{ env.EVAL_GATEWAY_URL | default("http://localhost:4000/v1") }}'
         apiKeyEnvar: LITELLM_MASTER_KEY

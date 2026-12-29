@@ -1,5 +1,5 @@
 # LiteLLM 网关配置（贯穿实例的模型调用网关）。
-# 版本口径：部署镜像锁定 litellm 主线 v1.113.3 或 LTS 1.108.x；
+# 版本口径：部署镜像锁定 litellm 主线 v1.115.1；
 # 1.82.7、1.82.8、1.107.0 三个版本于 2026 年被投毒，禁止使用。
 # 密钥一律经环境变量注入，本文件不出现任何密钥值。
 
@@ -14,13 +14,18 @@ model_list:
       model: vertex_ai/gemini-3.1-flash-lite
       vertex_project: os.environ/GOOGLE_CLOUD_PROJECT
       vertex_location: asia-east2
+  - model_name: gemini-helium
+    litellm_params:
+      model: vertex_ai/gemini-helium
+      vertex_project: os.environ/GOOGLE_CLOUD_PROJECT
+      vertex_location: global
   - model_name: claude-sonnet-5-5
     litellm_params:
       model: anthropic/claude-sonnet-5-5
       api_key: os.environ/ANTHROPIC_API_KEY
-  - model_name: gpt-6.2
+  - model_name: gpt-6.3-astra
     litellm_params:
-      model: openai/gpt-6.2
+      model: openai/gpt-6.3-astra
       api_key: os.environ/OPENAI_API_KEY
 
 router_settings:

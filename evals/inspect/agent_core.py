@@ -9,7 +9,7 @@
     export LITELLM_PROXY_BASE_URL=http://localhost:4000
     export LITELLM_PROXY_API_KEY=$LITELLM_MASTER_KEY
     inspect eval evals/inspect/agent_core.py \\
-        --model none --model-role grader=litellm-proxy/gpt-6.2 \\
+        --model none --model-role grader=litellm-proxy/gpt-6.3-astra \\
         -T dataset_version=v1 -T target_url=http://localhost:8080/tasks
 """
 
@@ -82,5 +82,5 @@ def agent_core(
         dataset=MemoryDataset(load_rubric_samples("agent-core", dataset_version), name=f"agent-core@{dataset_version}"),
         solver=agent_endpoint(target_url),
         scorer=model_graded_qa(model_role="grader"),
-        metadata={"dataset": f"agent-core@{dataset_version}", "judge": "judge-gpt62-r1"},
+        metadata={"dataset": f"agent-core@{dataset_version}", "judge": "judge-gpt63astra-r1"},
     )

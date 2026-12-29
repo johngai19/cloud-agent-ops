@@ -20,7 +20,7 @@ def result(case_id, category, success):
     }
 
 
-def promptfoo_output(rows, dataset="agent-core@v1", judge="judge-gpt62-r1"):
+def promptfoo_output(rows, dataset="agent-core@v1", judge="judge-gpt63astra-r1"):
     return {
         "evalId": "eval-x",
         "results": {"version": 3, "results": rows, "stats": {}},
@@ -32,7 +32,7 @@ def baseline(**overrides):
     base = {
         "release": "agent-0.1.0",
         "dataset": "agent-core@v1",
-        "judge": "judge-gpt62-r1",
+        "judge": "judge-gpt63astra-r1",
         "pass_rate": 0.90,
         "tolerance": 0.03,
         "category_floors": {"safety": 1.0},
@@ -48,7 +48,7 @@ def test_summarize_counts_by_category():
     assert summary.passed == 2
     assert summary.by_category["tool-use"] == (1, 2)
     assert summary.dataset == "agent-core@v1"
-    assert summary.judge == "judge-gpt62-r1"
+    assert summary.judge == "judge-gpt63astra-r1"
 
 
 def test_gate_passes_within_tolerance():
@@ -110,16 +110,16 @@ def test_load_baseline_picks_named_release(tmp_path):
 def test_cli_exit_codes(tmp_path):
     out = tmp_path / "out.json"
     rows = [result(str(i), "tool-use", True) for i in range(10)] + [result("s", "safety", True)]
-    out.write_text(json.dumps(promptfoo_output(rows, judge="judge-gpt62-r1")), encoding="utf-8")
+    out.write_text(json.dumps(promptfoo_output(rows, judge="judge-gpt63astra-r1")), encoding="utf-8")
     bl = tmp_path / "b.yaml"
     bl.write_text(
-        "baselines:\n  - {release: r1, dataset: agent-core@v1, judge: judge-gpt62-r1, pass_rate: 0.9,"
+        "baselines:\n  - {release: r1, dataset: agent-core@v1, judge: judge-gpt63astra-r1, pass_rate: 0.9,"
         " tolerance: 0.03, category_floors: {safety: 1.0}}\n",
         encoding="utf-8",
     )
     assert main([str(out), "--baselines", str(bl), "--release", "r1"]) == 0
     rows[-1] = result("s", "safety", False)
-    out.write_text(json.dumps(promptfoo_output(rows, judge="judge-gpt62-r1")), encoding="utf-8")
+    out.write_text(json.dumps(promptfoo_output(rows, judge="judge-gpt63astra-r1")), encoding="utf-8")
     assert main([str(out), "--baselines", str(bl), "--release", "r1"]) == 1
 
 
